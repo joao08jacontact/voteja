@@ -274,14 +274,30 @@ export default function CreateCampaign() {
                   className="space-y-4 p-6 border rounded-lg bg-card"
                   data-testid={`option-${optionIndex}`}
                 >
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-semibold text-lg">{option.label}</h3>
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex-1 space-y-2">
+                      <Label htmlFor={`option-name-${optionIndex}`}>Nome da Opção</Label>
+                      <Input
+                        id={`option-name-${optionIndex}`}
+                        value={option.label}
+                        onChange={(e) => {
+                          setOptions((prev) =>
+                            prev.map((opt, idx) =>
+                              idx === optionIndex ? { ...opt, label: e.target.value } : opt
+                            )
+                          );
+                        }}
+                        placeholder={`Ex: Fantasia ${String.fromCharCode(65 + optionIndex)}`}
+                        data-testid={`input-option-name-${optionIndex}`}
+                      />
+                    </div>
                     {options.length > 2 && (
                       <Button
                         type="button"
                         variant="ghost"
                         size="icon"
                         onClick={() => handleRemoveOption(optionIndex)}
+                        className="mt-7"
                         data-testid={`button-remove-option-${optionIndex}`}
                       >
                         <X className="w-4 h-4" />

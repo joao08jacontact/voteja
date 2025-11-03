@@ -83,15 +83,6 @@ export default function VotingPage() {
       return;
     }
 
-    if (selectedOptions.size === 0) {
-      toast({
-        title: "Selecione uma opção",
-        description: "Por favor, selecione pelo menos uma opção para votar.",
-        variant: "destructive",
-      });
-      return;
-    }
-
     submitVoteMutation.mutate({
       voterName: voterName.trim(),
       optionIds: Array.from(selectedOptions),

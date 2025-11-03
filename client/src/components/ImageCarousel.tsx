@@ -116,8 +116,8 @@ export function ImageCarousel({
       </div>
 
       <Dialog open={isExpanded} onOpenChange={setIsExpanded}>
-        <DialogContent className="max-w-7xl w-full h-[90vh] p-0 bg-black/95 border-0">
-          <div className="relative w-full h-full flex items-center justify-center p-4">
+        <DialogContent className="max-w-[95vw] w-full h-[95vh] p-0 bg-black/95 border-0">
+          <div className="relative w-full h-full flex items-center justify-center">
             <Button
               size="icon"
               variant="ghost"
@@ -132,12 +132,14 @@ export function ImageCarousel({
               {currentIndex + 1} / {images.length}
             </div>
 
-            <img
-              src={images[currentIndex]}
-              alt={`Imagem ${currentIndex + 1} de ${images.length}`}
-              className="max-w-full max-h-full object-contain"
-              data-testid={`img-expanded-${currentIndex}`}
-            />
+            <div className="w-full h-full flex items-center justify-center px-20 py-16">
+              <img
+                src={images[currentIndex]}
+                alt={`Imagem ${currentIndex + 1} de ${images.length}`}
+                className="max-w-full max-h-full w-auto h-auto object-contain"
+                data-testid={`img-expanded-${currentIndex}`}
+              />
+            </div>
 
             {images.length > 1 && (
               <>

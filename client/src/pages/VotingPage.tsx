@@ -184,12 +184,11 @@ export default function VotingPage() {
                   <Card
                     key={option.id}
                     className={cn(
-                      "cursor-pointer transition-all overflow-visible",
+                      "transition-all overflow-visible",
                       selectedOptions.has(option.id)
                         ? "ring-2 ring-primary shadow-lg"
                         : "hover-elevate"
                     )}
-                    onClick={() => handleToggleOption(option.id)}
                     data-testid={`option-${option.id}`}
                   >
                     <CardContent className="p-6 space-y-4">
@@ -197,7 +196,7 @@ export default function VotingPage() {
                         images={option.imagePaths}
                         aspectRatio="4/3"
                       />
-                      <div className="flex items-center gap-3" onClick={(e) => e.stopPropagation()}>
+                      <div className="flex items-center gap-3">
                         <RadioGroupItem
                           value={option.id}
                           id={option.id}
@@ -223,12 +222,11 @@ export default function VotingPage() {
                   <Card
                     key={option.id}
                     className={cn(
-                      "cursor-pointer transition-all overflow-visible",
+                      "transition-all overflow-visible",
                       selectedOptions.has(option.id)
                         ? "ring-2 ring-primary shadow-lg"
                         : "hover-elevate"
                     )}
-                    onClick={() => handleToggleOption(option.id)}
                     data-testid={`option-${option.id}`}
                   >
                     <CardContent className="p-6 space-y-4">
@@ -240,11 +238,7 @@ export default function VotingPage() {
                         <Checkbox
                           id={option.id}
                           checked={selectedOptions.has(option.id)}
-                          onCheckedChange={(e) => {
-                            e.stopPropagation?.();
-                            handleToggleOption(option.id);
-                          }}
-                          onClick={(e) => e.stopPropagation()}
+                          onCheckedChange={() => handleToggleOption(option.id)}
                           className="shrink-0"
                         />
                         <Label

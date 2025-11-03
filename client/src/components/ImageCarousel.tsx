@@ -49,7 +49,7 @@ export function ImageCarousel({
         <img
           src={images[currentIndex]}
           alt={`Imagem ${currentIndex + 1} de ${images.length}`}
-          className="w-full h-full object-cover"
+          className="w-full h-full object-contain"
           data-testid={`img-carousel-${currentIndex}`}
         />
       </div>
@@ -60,7 +60,10 @@ export function ImageCarousel({
             size="icon"
             variant="secondary"
             className="absolute left-2 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity shadow-lg"
-            onClick={goToPrevious}
+            onClick={(e) => {
+              e.stopPropagation();
+              goToPrevious();
+            }}
             data-testid="button-carousel-prev"
           >
             <ChevronLeft className="w-5 h-5" />
@@ -70,7 +73,10 @@ export function ImageCarousel({
             size="icon"
             variant="secondary"
             className="absolute right-2 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity shadow-lg"
-            onClick={goToNext}
+            onClick={(e) => {
+              e.stopPropagation();
+              goToNext();
+            }}
             data-testid="button-carousel-next"
           >
             <ChevronRight className="w-5 h-5" />
@@ -80,7 +86,10 @@ export function ImageCarousel({
             {images.map((_, index) => (
               <button
                 key={index}
-                onClick={() => setCurrentIndex(index)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setCurrentIndex(index);
+                }}
                 className={cn(
                   "w-2 h-2 rounded-full transition-all",
                   index === currentIndex 

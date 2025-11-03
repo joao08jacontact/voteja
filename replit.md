@@ -1,8 +1,8 @@
-# Costume Voting Application
+# Vote JA - Costume Voting Application
 
 ## Overview
 
-This is a web-based costume voting application ("Votação de Fantasias") that enables users to create voting campaigns, share them via links, and collect votes with real-time results visualization. The application features photo-centric voting experiences where each campaign option can have multiple images displayed in a carousel format.
+This is a web-based costume voting application ("Vote JA") that enables users to create voting campaigns, share them via links, and collect votes with real-time results visualization. The application features photo-centric voting experiences where each campaign option can have multiple images displayed in a carousel format.
 
 **Core Features:**
 - Create voting campaigns with customizable options (labeled A, B, C, etc.)
@@ -14,6 +14,8 @@ This is a web-based costume voting application ("Votação de Fantasias") that e
 - Real-time results dashboard with bar chart visualizations
 - Admin interface for campaign management (status toggle, delete, results monitoring)
 - Voting protection: closed campaigns display alert banner and block vote submissions
+- Admin authentication system with protected routes and session management
+- "JA" logo placeholder displayed across all pages
 
 ## User Preferences
 
@@ -47,6 +49,9 @@ Preferred communication style: Simple, everyday language.
 - Conditional UI rendering based on campaign status (open/closed)
 - AlertDialog confirmation for destructive actions (campaign deletion)
 - Responsive design with mobile breakpoint at 768px
+- React Context-based authentication with localStorage persistence
+- Protected routes with synchronous rendering guards to prevent unauthorized data exposure
+- Cross-tab authentication state synchronization via storage events
 
 ### Backend Architecture
 
@@ -145,3 +150,39 @@ Preferred communication style: Simple, everyday language.
 - Query invalidation on mutations (votes, campaign creation)
 - Stale-time set to Infinity for campaigns (manual invalidation)
 - Local component state for UI-only concerns (carousel indices, form inputs)
+
+### Authentication System
+
+**Implementation:**
+- Client-side authentication using React Context (AuthContext)
+- Credentials stored in localStorage with reactive state management
+- Hardcoded credentials: username "adm", password "Ja@vote2025!"
+- Protected routes: `/campaigns/new` (create campaign), `/admin/:id` (admin dashboard)
+
+**Security Features:**
+- ProtectedRoute component with synchronous authentication checks
+- Prevents unauthorized content rendering before redirects
+- Automatic redirection to login page for unauthenticated users
+- Already-authenticated users redirected away from login page
+- Query cache cleared on logout to prevent data leakage
+- Cross-tab synchronization via localStorage events
+
+**User Experience:**
+- Login page with username/password form and validation
+- Logout buttons available on Home and AdminDashboard pages
+- Toast notifications for login/logout actions
+- Loading states during authentication checks
+- Seamless redirect flows for protected resources
+
+**Note:** Current implementation uses client-side authentication with hardcoded credentials for simplicity. For production use, server-side session validation and httpOnly cookies are recommended.
+
+### Branding
+
+**Application Name:** Vote JA (formerly "Votação de Fantasias")
+
+**Logo:**
+- "JA" text displayed in a colored square box
+- Appears in the header of all pages: Home, Login, CreateCampaign, VotingPage, AdminDashboard
+- Currently a placeholder that can be replaced with an actual PNG logo file
+
+**Page Title:** "Vote JA" set in browser tab (client/index.html)

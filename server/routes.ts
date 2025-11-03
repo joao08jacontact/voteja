@@ -109,7 +109,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const voteSchema = z.object({
         voterName: z.string().min(1),
-        optionIds: z.array(z.string()).min(1),
+        optionIds: z.array(z.string()),
       });
 
       const validated = voteSchema.parse(req.body);

@@ -12,7 +12,8 @@ This is a web-based costume voting application ("Vote JA") that enables users to
 - Campaign status control: open/closed voting with backend enforcement
 - Shareable voting links for participants
 - Real-time results dashboard with bar chart visualizations
-- Admin interface for campaign management (status toggle, delete, results monitoring)
+- Admin interface for campaign management (status toggle, delete, results monitoring, inline editing)
+- Campaign editing: admins can edit campaign names and option labels after creation
 - Voting protection: closed campaigns display alert banner and block vote submissions
 - Admin authentication system with protected routes and session management
 - "JA" logo placeholder displayed across all pages
@@ -48,6 +49,7 @@ Preferred communication style: Simple, everyday language.
 - Image modal with full-screen display, carousel navigation, and close functionality
 - Conditional UI rendering based on campaign status (open/closed)
 - AlertDialog confirmation for destructive actions (campaign deletion)
+- Inline editing pattern with edit icons and keyboard shortcuts (Enter to save, Escape to cancel)
 - Responsive design with mobile breakpoint at 768px
 - React Context-based authentication with localStorage persistence
 - Protected routes with synchronous rendering guards to prevent unauthorized data exposure
@@ -67,6 +69,7 @@ Preferred communication style: Simple, everyday language.
 - JSON request/response format
 - Route handlers separated in `server/routes.ts`
 - Storage layer abstraction via `IStorage` interface in `server/storage.ts`
+- PATCH endpoints for updating campaign names and option labels
 
 **Key Backend Patterns:**
 - Database connection pooling with Neon serverless driver
@@ -76,6 +79,7 @@ Preferred communication style: Simple, everyday language.
 - Cascade deletion for campaign options and votes when campaign is deleted
 - Structured error handling with custom error types (ObjectNotFoundError)
 - Request/response logging middleware for API monitoring
+- PATCH operations with Zod validation for campaign and option updates
 
 ### Data Storage
 
@@ -147,9 +151,9 @@ Preferred communication style: Simple, everyday language.
 
 **State Management Strategy:**
 - React Query handles all server state with automatic caching
-- Query invalidation on mutations (votes, campaign creation)
+- Query invalidation on mutations (votes, campaign creation, campaign/option edits)
 - Stale-time set to Infinity for campaigns (manual invalidation)
-- Local component state for UI-only concerns (carousel indices, form inputs)
+- Local component state for UI-only concerns (carousel indices, form inputs, inline editing state)
 
 ### Authentication System
 

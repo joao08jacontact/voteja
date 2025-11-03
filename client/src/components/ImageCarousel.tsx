@@ -116,17 +116,21 @@ export function ImageCarousel({
       </div>
 
       <Dialog open={isExpanded} onOpenChange={setIsExpanded}>
-        <DialogContent className="max-w-7xl w-full h-[90vh] p-0 bg-black/95">
-          <div className="relative w-full h-full flex items-center justify-center">
+        <DialogContent className="max-w-7xl w-full h-[90vh] p-0 bg-black/95 border-0">
+          <div className="relative w-full h-full flex items-center justify-center p-4">
             <Button
               size="icon"
               variant="ghost"
-              className="absolute top-4 right-4 z-50 text-white hover:bg-white/20"
+              className="absolute top-4 right-4 z-50 text-white hover:bg-white/20 bg-black/30"
               onClick={() => setIsExpanded(false)}
               data-testid="button-close-expanded"
             >
               <X className="w-6 h-6" />
             </Button>
+
+            <div className="absolute top-4 left-4 bg-black/70 px-3 py-1.5 rounded-full text-white text-sm font-medium z-40">
+              {currentIndex + 1} / {images.length}
+            </div>
 
             <img
               src={images[currentIndex]}
@@ -140,7 +144,7 @@ export function ImageCarousel({
                 <Button
                   size="icon"
                   variant="ghost"
-                  className="absolute left-4 top-1/2 -translate-y-1/2 text-white hover:bg-white/20 h-16 w-16"
+                  className="absolute left-4 top-1/2 -translate-y-1/2 z-50 text-white hover:bg-white/30 bg-black/50 h-14 w-14"
                   onClick={(e) => {
                     e.stopPropagation();
                     goToPrevious();
@@ -153,7 +157,7 @@ export function ImageCarousel({
                 <Button
                   size="icon"
                   variant="ghost"
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-white hover:bg-white/20 h-16 w-16"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 z-50 text-white hover:bg-white/30 bg-black/50 h-14 w-14"
                   onClick={(e) => {
                     e.stopPropagation();
                     goToNext();
@@ -163,7 +167,7 @@ export function ImageCarousel({
                   <ChevronRight className="w-8 h-8" />
                 </Button>
 
-                <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex gap-2 bg-black/50 px-4 py-2 rounded-full">
+                <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-40 flex gap-2 bg-black/70 px-4 py-2 rounded-full">
                   {images.map((_, index) => (
                     <button
                       key={index}
@@ -184,10 +188,6 @@ export function ImageCarousel({
                 </div>
               </>
             )}
-
-            <div className="absolute top-4 left-4 bg-black/50 px-3 py-1.5 rounded-full text-white text-sm">
-              {currentIndex + 1} / {images.length}
-            </div>
           </div>
         </DialogContent>
       </Dialog>

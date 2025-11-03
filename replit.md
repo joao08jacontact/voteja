@@ -7,10 +7,13 @@ This is a web-based costume voting application ("Votação de Fantasias") that e
 **Core Features:**
 - Create voting campaigns with customizable options (labeled A, B, C, etc.)
 - Upload and display multiple costume photos per option using image carousels
+- Expandable photo lightbox/modal with full-screen view and carousel navigation
 - Two voting modes: single-choice and multiple-choice
+- Campaign status control: open/closed voting with backend enforcement
 - Shareable voting links for participants
 - Real-time results dashboard with bar chart visualizations
-- Admin interface for campaign management and results monitoring
+- Admin interface for campaign management (status toggle, delete, results monitoring)
+- Voting protection: closed campaigns display alert banner and block vote submissions
 
 ## User Preferences
 
@@ -39,7 +42,10 @@ Preferred communication style: Simple, everyday language.
 - Form validation using react-hook-form with Zod schemas
 - Optimistic updates and cache invalidation via React Query
 - Toast notifications for user feedback
-- Custom image carousel component for photo galleries
+- Custom image carousel component with expandable lightbox modal
+- Image modal with full-screen display, carousel navigation, and close functionality
+- Conditional UI rendering based on campaign status (open/closed)
+- AlertDialog confirmation for destructive actions (campaign deletion)
 - Responsive design with mobile breakpoint at 768px
 
 ### Backend Architecture
@@ -61,6 +67,8 @@ Preferred communication style: Simple, everyday language.
 - Database connection pooling with Neon serverless driver
 - Repository pattern with `DatabaseStorage` class implementing `IStorage`
 - Type-safe database queries using Drizzle ORM with schema defined in shared directory
+- Campaign status validation: closed campaigns reject votes with 403 Forbidden
+- Cascade deletion for campaign options and votes when campaign is deleted
 - Structured error handling with custom error types (ObjectNotFoundError)
 - Request/response logging middleware for API monitoring
 
@@ -69,9 +77,11 @@ Preferred communication style: Simple, everyday language.
 **Database Schema (PostgreSQL via Drizzle ORM):**
 
 1. **campaigns** table:
-   - Stores campaign metadata (name, operation, date, voting mode)
+   - Stores campaign metadata (name, operation, date, voting mode, status)
    - UUID primary keys with automatic generation
    - Voting modes: 'single' or 'multiple'
+   - Campaign status: 'open' or 'closed' (controls vote acceptance)
+   - Default status: 'open'
    - Timestamps for creation tracking
 
 2. **campaign_options** table:

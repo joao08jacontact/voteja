@@ -21,7 +21,9 @@ export interface IStorage {
   getCampaignWithOptions(id: string): Promise<CampaignWithOptions | undefined>;
   getCampaignWithResults(id: string): Promise<CampaignWithResults | undefined>;
   getAllCampaigns(): Promise<CampaignWithOptions[]>;
-  createCampaign(campaign: InsertCampaign, options: InsertCampaignOption[]): Promise<Campaign>;
+  createCampaign(campaign: InsertCampaign, options: Omit<InsertCampaignOption, "campaignId">[]): Promise<Campaign>;
+  deleteCampaign(id: string): Promise<void>;
+  updateCampaignStatus(id: string, status: "open" | "closed"): Promise<Campaign>;
 
   // Votes
   createVote(vote: InsertVote): Promise<Vote>;
@@ -115,7 +117,7 @@ export class DatabaseStorage implements IStorage {
     return campaignsWithOptions;
   }
 
-  async createCampaign(campaign: InsertCampaign, options: InsertCampaignOption[]): Promise<Campaign> {
+  async createCampaign(campaign: InsertCampaign, options: Omit<InsertCampaignOption, "campaignId">[]): Promise<Campaign> {
     const [newCampaign] = await db
       .insert(campaigns)
       .values(campaign)
@@ -131,6 +133,19 @@ export class DatabaseStorage implements IStorage {
     }
 
     return newCampaign;
+  }
+
+  async deleteCampaign(id: string): Promise<void> {
+    await db.delete(campaigns).where(eq(campaigns.id, id));
+  }
+
+  async updateCampaignStatus(id: string, status: "open" | "closed"): Promise<Campaign> {
+    const [updated] = await db
+      .update(campaigns)
+      .set({ status })
+      .where(eq(campaigns.id, id))
+      .returning();
+    return updated;
   }
 
   async createVote(vote: InsertVote): Promise<Vote> {

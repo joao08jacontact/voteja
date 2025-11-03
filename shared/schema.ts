@@ -11,6 +11,7 @@ export const campaigns = pgTable("campaigns", {
   operation: text("operation").notNull(),
   date: timestamp("date").notNull(),
   votingMode: text("voting_mode").notNull(), // 'single' or 'multiple'
+  status: text("status").notNull().default("open"), // 'open' or 'closed'
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -61,6 +62,7 @@ export const votesRelations = relations(votes, ({ one }) => ({
 export const insertCampaignSchema = createInsertSchema(campaigns).omit({
   id: true,
   createdAt: true,
+  status: true,
 }).extend({
   name: z.string().min(1, "Nome da campanha é obrigatório"),
   operation: z.string().min(1, "Operação é obrigatória"),

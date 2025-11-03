@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useParams } from "wouter";
-import { Check, Loader2, CheckCircle2 } from "lucide-react";
+import { Check, Loader2, CheckCircle2, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -64,6 +64,15 @@ export default function VotingPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (campaign?.status === "closed") {
+      toast({
+        title: "Votação encerrada",
+        description: "Esta votação já foi encerrada e não aceita mais votos.",
+        variant: "destructive",
+      });
+      return;
+    }
 
     if (!voterName.trim()) {
       toast({
@@ -146,6 +155,17 @@ export default function VotingPage() {
       </div>
 
       <div className="container max-w-4xl mx-auto px-4">
+        {campaign.status === "closed" && (
+          <Card className="bg-destructive/10 border-destructive mb-8">
+            <CardContent className="pt-6 flex items-center justify-center gap-2">
+              <Lock className="w-5 h-5 text-destructive" />
+              <p className="text-center text-destructive font-semibold">
+                Esta votação foi encerrada e não aceita mais votos
+              </p>
+            </CardContent>
+          </Card>
+        )}
+        
         <form onSubmit={handleSubmit} className="space-y-8">
           <Card className="shadow-lg">
             <CardContent className="pt-6 space-y-4">
@@ -159,6 +179,7 @@ export default function VotingPage() {
                   onChange={(e) => setVoterName(e.target.value)}
                   className="text-lg h-12"
                   data-testid="input-voter-name"
+                  disabled={campaign.status === "closed"}
                 />
               </div>
               <p className="text-sm text-muted-foreground">
@@ -264,13 +285,18 @@ export default function VotingPage() {
                 type="submit"
                 size="lg"
                 className="w-full gap-2"
-                disabled={submitVoteMutation.isPending}
+                disabled={submitVoteMutation.isPending || campaign.status === "closed"}
                 data-testid="button-submit-vote"
               >
                 {submitVoteMutation.isPending ? (
                   <>
                     <Loader2 className="w-5 h-5 animate-spin" />
                     Enviando voto...
+                  </>
+                ) : campaign.status === "closed" ? (
+                  <>
+                    <Lock className="w-5 h-5" />
+                    Votação Encerrada
                   </>
                 ) : (
                   <>

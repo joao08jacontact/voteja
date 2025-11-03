@@ -1,11 +1,23 @@
-import { useQuery } from "@tanstack/react-query";
-import { useParams, Link } from "wouter";
-import { ArrowLeft, Loader2, Users, Calendar, Share2, Copy, Check } from "lucide-react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { useParams, Link, useLocation } from "wouter";
+import { ArrowLeft, Loader2, Users, Calendar, Share2, Copy, Check, Trash2, Lock, LockOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { ImageCarousel } from "@/components/ImageCarousel";
 import { useToast } from "@/hooks/use-toast";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { CampaignWithResults } from "@shared/schema";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -16,9 +28,52 @@ export default function AdminDashboard() {
   const { campaignId } = useParams<{ campaignId: string }>();
   const { toast } = useToast();
   const [copiedLink, setCopiedLink] = useState(false);
+  const [, setLocation] = useLocation();
 
   const { data: campaign, isLoading } = useQuery<CampaignWithResults>({
     queryKey: ["/api/campaigns", campaignId, "results"],
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest("DELETE", `/api/campaigns/${campaignId}`);
+    },
+    onSuccess: () => {
+      toast({
+        title: "Campanha excluída!",
+        description: "A campanha foi excluída com sucesso.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/campaigns"] });
+      setLocation("/");
+    },
+    onError: () => {
+      toast({
+        title: "Erro ao excluir",
+        description: "Não foi possível excluir a campanha.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const toggleStatusMutation = useMutation({
+    mutationFn: async (newStatus: "open" | "closed") => {
+      return await apiRequest("PATCH", `/api/campaigns/${campaignId}/status`, { status: newStatus });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/campaigns", campaignId, "results"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/campaigns"] });
+      toast({
+        title: "Status atualizado!",
+        description: campaign?.status === "open" ? "Votação encerrada." : "Votação aberta.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Erro ao atualizar",
+        description: "Não foi possível atualizar o status da campanha.",
+        variant: "destructive",
+      });
+    },
   });
 
   const handleCopyLink = () => {
@@ -82,24 +137,69 @@ export default function AdminDashboard() {
               Resultados
             </h1>
           </div>
-          <Button
-            variant="outline"
-            className="gap-2"
-            onClick={handleCopyLink}
-            data-testid="button-copy-link"
-          >
-            {copiedLink ? (
-              <>
-                <Check className="w-4 h-4" />
-                Copiado!
-              </>
-            ) : (
-              <>
-                <Copy className="w-4 h-4" />
-                Copiar Link de Votação
-              </>
-            )}
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant={campaign.status === "open" ? "destructive" : "default"}
+              className="gap-2"
+              onClick={() => toggleStatusMutation.mutate(campaign.status === "open" ? "closed" : "open")}
+              disabled={toggleStatusMutation.isPending}
+              data-testid="button-toggle-status"
+            >
+              {campaign.status === "open" ? (
+                <>
+                  <Lock className="w-4 h-4" />
+                  Encerrar Votação
+                </>
+              ) : (
+                <>
+                  <LockOpen className="w-4 h-4" />
+                  Abrir Votação
+                </>
+              )}
+            </Button>
+            <Button
+              variant="outline"
+              className="gap-2"
+              onClick={handleCopyLink}
+              data-testid="button-copy-link"
+            >
+              {copiedLink ? (
+                <>
+                  <Check className="w-4 h-4" />
+                  Copiado!
+                </>
+              ) : (
+                <>
+                  <Copy className="w-4 h-4" />
+                  Copiar Link
+                </>
+              )}
+            </Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="outline" size="icon" data-testid="button-delete">
+                  <Trash2 className="w-4 h-4 text-destructive" />
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Excluir Campanha</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Tem certeza que deseja excluir esta campanha? Esta ação não pode ser desfeita e todos os votos serão perdidos.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={() => deleteMutation.mutate()}
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  >
+                    Excluir
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
         </div>
       </header>
 
@@ -113,6 +213,9 @@ export default function AdminDashboard() {
               <p className="text-muted-foreground">{campaign.operation}</p>
             </div>
             <div className="flex gap-2">
+              <Badge variant={campaign.status === "open" ? "default" : "secondary"} className="text-sm">
+                {campaign.status === "open" ? "Votação Aberta" : "Votação Encerrada"}
+              </Badge>
               <Badge variant="secondary" className="text-sm">
                 {campaign.votingMode === "single" ? "Voto Único" : "Voto Múltiplo"}
               </Badge>

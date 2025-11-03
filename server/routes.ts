@@ -104,6 +104,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Update campaign name
+  app.patch("/api/campaigns/:id", async (req, res) => {
+    try {
+      const updateSchema = z.object({
+        name: z.string().min(1, "Nome da campanha é obrigatório"),
+      });
+
+      const validated = updateSchema.parse(req.body);
+      const campaign = await storage.updateCampaignName(req.params.id, validated.name);
+      res.json(campaign);
+    } catch (error) {
+      console.error("Error updating campaign name:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors });
+      }
+      res.status(500).json({ error: "Failed to update campaign name" });
+    }
+  });
+
+  // Update campaign option label
+  app.patch("/api/campaign-options/:id", async (req, res) => {
+    try {
+      const updateSchema = z.object({
+        label: z.string().min(1, "Nome da opção é obrigatório"),
+      });
+
+      const validated = updateSchema.parse(req.body);
+      const option = await storage.updateCampaignOptionLabel(req.params.id, validated.label);
+      res.json(option);
+    } catch (error) {
+      console.error("Error updating campaign option label:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors });
+      }
+      res.status(500).json({ error: "Failed to update campaign option label" });
+    }
+  });
+
   // Submit vote
   app.post("/api/campaigns/:campaignId/vote", async (req, res) => {
     try {

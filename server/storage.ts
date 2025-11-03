@@ -24,6 +24,10 @@ export interface IStorage {
   createCampaign(campaign: InsertCampaign, options: Omit<InsertCampaignOption, "campaignId">[]): Promise<Campaign>;
   deleteCampaign(id: string): Promise<void>;
   updateCampaignStatus(id: string, status: "open" | "closed"): Promise<Campaign>;
+  updateCampaignName(id: string, name: string): Promise<Campaign>;
+  
+  // Campaign Options
+  updateCampaignOptionLabel(id: string, label: string): Promise<CampaignOption>;
 
   // Votes
   createVote(vote: InsertVote): Promise<Vote>;
@@ -144,6 +148,24 @@ export class DatabaseStorage implements IStorage {
       .update(campaigns)
       .set({ status })
       .where(eq(campaigns.id, id))
+      .returning();
+    return updated;
+  }
+
+  async updateCampaignName(id: string, name: string): Promise<Campaign> {
+    const [updated] = await db
+      .update(campaigns)
+      .set({ name })
+      .where(eq(campaigns.id, id))
+      .returning();
+    return updated;
+  }
+
+  async updateCampaignOptionLabel(id: string, label: string): Promise<CampaignOption> {
+    const [updated] = await db
+      .update(campaignOptions)
+      .set({ label })
+      .where(eq(campaignOptions.id, id))
       .returning();
     return updated;
   }

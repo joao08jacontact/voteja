@@ -1,9 +1,10 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useParams, Link, useLocation } from "wouter";
-import { ArrowLeft, Loader2, Users, Calendar, Share2, Copy, Check, Trash2, Lock, LockOpen, LogOut } from "lucide-react";
+import { ArrowLeft, Loader2, Users, Calendar, Share2, Copy, Check, Trash2, Lock, LockOpen, LogOut, Pencil, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -31,6 +32,10 @@ export default function AdminDashboard() {
   const { logout } = useAuth();
   const [copiedLink, setCopiedLink] = useState(false);
   const [, setLocation] = useLocation();
+  const [editingCampaignName, setEditingCampaignName] = useState(false);
+  const [editingOptionId, setEditingOptionId] = useState<string | null>(null);
+  const [campaignNameInput, setCampaignNameInput] = useState("");
+  const [optionLabelInput, setOptionLabelInput] = useState("");
 
   const handleLogout = () => {
     logout();
@@ -87,6 +92,82 @@ export default function AdminDashboard() {
       });
     },
   });
+
+  const updateCampaignNameMutation = useMutation({
+    mutationFn: async (name: string) => {
+      return await apiRequest("PATCH", `/api/campaigns/${campaignId}`, { name });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/campaigns", campaignId, "results"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/campaigns"] });
+      setEditingCampaignName(false);
+      toast({
+        title: "Nome atualizado!",
+        description: "O nome da campanha foi atualizado com sucesso.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Erro ao atualizar",
+        description: "Não foi possível atualizar o nome da campanha.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateOptionLabelMutation = useMutation({
+    mutationFn: async ({ optionId, label }: { optionId: string; label: string }) => {
+      return await apiRequest("PATCH", `/api/campaign-options/${optionId}`, { label });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/campaigns", campaignId, "results"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/campaigns"] });
+      setEditingOptionId(null);
+      toast({
+        title: "Nome atualizado!",
+        description: "O nome da opção foi atualizado com sucesso.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Erro ao atualizar",
+        description: "Não foi possível atualizar o nome da opção.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleStartEditCampaignName = () => {
+    setCampaignNameInput(campaign?.name || "");
+    setEditingCampaignName(true);
+  };
+
+  const handleSaveCampaignName = () => {
+    if (campaignNameInput.trim()) {
+      updateCampaignNameMutation.mutate(campaignNameInput.trim());
+    }
+  };
+
+  const handleCancelEditCampaignName = () => {
+    setEditingCampaignName(false);
+    setCampaignNameInput("");
+  };
+
+  const handleStartEditOption = (optionId: string, currentLabel: string) => {
+    setOptionLabelInput(currentLabel);
+    setEditingOptionId(optionId);
+  };
+
+  const handleSaveOptionLabel = (optionId: string) => {
+    if (optionLabelInput.trim()) {
+      updateOptionLabelMutation.mutate({ optionId, label: optionLabelInput.trim() });
+    }
+  };
+
+  const handleCancelEditOption = () => {
+    setEditingOptionId(null);
+    setOptionLabelInput("");
+  };
 
   const handleCopyLink = () => {
     const votingLink = `${window.location.origin}/vote/${campaignId}`;
@@ -230,10 +311,53 @@ export default function AdminDashboard() {
       <main className="container max-w-6xl mx-auto px-4 py-12 space-y-8">
         <div className="space-y-4">
           <div className="flex items-start justify-between gap-4 flex-wrap">
-            <div className="space-y-2">
-              <h2 className="text-3xl font-bold font-[family-name:var(--font-display)]" data-testid="text-campaign-name">
-                {campaign.name}
-              </h2>
+            <div className="space-y-2 flex-1">
+              {editingCampaignName ? (
+                <div className="flex items-center gap-2">
+                  <Input
+                    value={campaignNameInput}
+                    onChange={(e) => setCampaignNameInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") handleSaveCampaignName();
+                      if (e.key === "Escape") handleCancelEditCampaignName();
+                    }}
+                    className="text-3xl font-bold font-[family-name:var(--font-display)] h-auto py-2"
+                    autoFocus
+                    data-testid="input-edit-campaign-name"
+                  />
+                  <Button
+                    size="icon"
+                    onClick={handleSaveCampaignName}
+                    disabled={updateCampaignNameMutation.isPending}
+                    data-testid="button-save-campaign-name"
+                  >
+                    <Check className="w-4 h-4" />
+                  </Button>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    onClick={handleCancelEditCampaignName}
+                    data-testid="button-cancel-edit-campaign-name"
+                  >
+                    <X className="w-4 h-4" />
+                  </Button>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <h2 className="text-3xl font-bold font-[family-name:var(--font-display)]" data-testid="text-campaign-name">
+                    {campaign.name}
+                  </h2>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    onClick={handleStartEditCampaignName}
+                    className="hover-elevate"
+                    data-testid="button-edit-campaign-name"
+                  >
+                    <Pencil className="w-4 h-4" />
+                  </Button>
+                </div>
+              )}
               <p className="text-muted-foreground">{campaign.operation}</p>
             </div>
             <div className="flex gap-2">
@@ -349,10 +473,53 @@ export default function AdminDashboard() {
 
                       <div className="space-y-4">
                         <div className="flex items-start justify-between gap-4">
-                          <div>
-                            <h4 className="text-2xl font-bold font-[family-name:var(--font-display)]">
-                              {option.label}
-                            </h4>
+                          <div className="flex-1">
+                            {editingOptionId === option.id ? (
+                              <div className="flex items-center gap-2 mb-2">
+                                <Input
+                                  value={optionLabelInput}
+                                  onChange={(e) => setOptionLabelInput(e.target.value)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === "Enter") handleSaveOptionLabel(option.id);
+                                    if (e.key === "Escape") handleCancelEditOption();
+                                  }}
+                                  className="text-2xl font-bold font-[family-name:var(--font-display)] h-auto py-2"
+                                  autoFocus
+                                  data-testid={`input-edit-option-${option.id}`}
+                                />
+                                <Button
+                                  size="icon"
+                                  onClick={() => handleSaveOptionLabel(option.id)}
+                                  disabled={updateOptionLabelMutation.isPending}
+                                  data-testid={`button-save-option-${option.id}`}
+                                >
+                                  <Check className="w-4 h-4" />
+                                </Button>
+                                <Button
+                                  size="icon"
+                                  variant="ghost"
+                                  onClick={handleCancelEditOption}
+                                  data-testid={`button-cancel-edit-option-${option.id}`}
+                                >
+                                  <X className="w-4 h-4" />
+                                </Button>
+                              </div>
+                            ) : (
+                              <div className="flex items-center gap-2">
+                                <h4 className="text-2xl font-bold font-[family-name:var(--font-display)]">
+                                  {option.label}
+                                </h4>
+                                <Button
+                                  size="icon"
+                                  variant="ghost"
+                                  onClick={() => handleStartEditOption(option.id, option.label)}
+                                  className="hover-elevate"
+                                  data-testid={`button-edit-option-${option.id}`}
+                                >
+                                  <Pencil className="w-4 h-4" />
+                                </Button>
+                              </div>
+                            )}
                             <p className="text-muted-foreground">
                               {option.voteCount} {option.voteCount === 1 ? "voto" : "votos"}
                               {campaign.totalVotes > 0 && (

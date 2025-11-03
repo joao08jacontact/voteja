@@ -1,0 +1,137 @@
+# Costume Voting Application
+
+## Overview
+
+This is a web-based costume voting application ("Votação de Fantasias") that enables users to create voting campaigns, share them via links, and collect votes with real-time results visualization. The application features photo-centric voting experiences where each campaign option can have multiple images displayed in a carousel format.
+
+**Core Features:**
+- Create voting campaigns with customizable options (labeled A, B, C, etc.)
+- Upload and display multiple costume photos per option using image carousels
+- Two voting modes: single-choice and multiple-choice
+- Shareable voting links for participants
+- Real-time results dashboard with bar chart visualizations
+- Admin interface for campaign management and results monitoring
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+
+**Technology Stack:**
+- React 18 with TypeScript
+- Vite as build tool and development server
+- Wouter for client-side routing (lightweight alternative to React Router)
+- TanStack Query (React Query) for server state management and data fetching
+- shadcn/ui component library built on Radix UI primitives
+- Tailwind CSS for styling with custom design system
+
+**Design System:**
+- Custom Tailwind configuration with New York style variant from shadcn/ui
+- Typography: Inter for UI/body text, Plus Jakarta Sans for headings
+- Responsive layout with mobile-first approach
+- Hover and active state elevation effects using CSS variables
+- Component-based architecture with reusable UI primitives
+
+**Key Frontend Patterns:**
+- Form validation using react-hook-form with Zod schemas
+- Optimistic updates and cache invalidation via React Query
+- Toast notifications for user feedback
+- Custom image carousel component for photo galleries
+- Responsive design with mobile breakpoint at 768px
+
+### Backend Architecture
+
+**Technology Stack:**
+- Node.js with Express.js
+- TypeScript for type safety
+- Drizzle ORM for database operations
+- Neon serverless PostgreSQL via WebSocket connections
+- Google Cloud Storage integration for object/file storage
+
+**API Design:**
+- RESTful API endpoints under `/api` prefix
+- JSON request/response format
+- Route handlers separated in `server/routes.ts`
+- Storage layer abstraction via `IStorage` interface in `server/storage.ts`
+
+**Key Backend Patterns:**
+- Database connection pooling with Neon serverless driver
+- Repository pattern with `DatabaseStorage` class implementing `IStorage`
+- Type-safe database queries using Drizzle ORM with schema defined in shared directory
+- Structured error handling with custom error types (ObjectNotFoundError)
+- Request/response logging middleware for API monitoring
+
+### Data Storage
+
+**Database Schema (PostgreSQL via Drizzle ORM):**
+
+1. **campaigns** table:
+   - Stores campaign metadata (name, operation, date, voting mode)
+   - UUID primary keys with automatic generation
+   - Voting modes: 'single' or 'multiple'
+   - Timestamps for creation tracking
+
+2. **campaign_options** table:
+   - Links to campaigns via foreign key with cascade delete
+   - Label field (A, B, C, etc.)
+   - Array of image paths stored as PostgreSQL text array
+   - One-to-many relationship with campaigns
+
+3. **votes** table:
+   - Records individual votes with voter name
+   - Links to both campaign and specific option
+   - Cascade delete when campaign or option removed
+   - Timestamp for vote tracking
+
+**Relationships:**
+- Campaigns → Options (one-to-many)
+- Campaigns → Votes (one-to-many)
+- Options → Votes (one-to-many)
+
+**ORM Patterns:**
+- Schema validation using drizzle-zod for insert operations
+- Type inference for Campaign, CampaignOption, and Vote entities
+- Custom composite types (CampaignWithOptions, CampaignWithResults)
+- Drizzle relations API for automatic join queries
+
+### External Dependencies
+
+**File Storage:**
+- Google Cloud Storage via `@google-cloud/storage` SDK
+- External account authentication using Replit sidecar endpoint
+- Custom object ACL (Access Control List) system for file permissions
+- Public and private file access controls
+- Object metadata for ownership and visibility settings
+
+**Image Upload:**
+- Custom ObjectUploader component for client-side file selection
+- Server-side signed URL generation for direct GCS uploads
+- Maximum file size validation (10MB default)
+- Image type validation on client side
+
+**Third-Party UI Libraries:**
+- Radix UI primitives for accessible component foundations
+- Recharts for data visualization (bar charts in results dashboard)
+- date-fns for date formatting with Portuguese locale (pt-BR)
+- lucide-react for icon system
+- class-variance-authority (CVA) for component variant management
+
+**Development Tools:**
+- Replit-specific plugins for development environment
+- Vite plugins for error overlay and dev banner
+- ESBuild for server-side TypeScript compilation
+- Drizzle Kit for database migrations
+
+**Type Safety:**
+- Shared schema definitions between client and server
+- Zod schemas for runtime validation
+- TypeScript path aliases for clean imports (@/, @shared/, @assets/)
+
+**State Management Strategy:**
+- React Query handles all server state with automatic caching
+- Query invalidation on mutations (votes, campaign creation)
+- Stale-time set to Infinity for campaigns (manual invalidation)
+- Local component state for UI-only concerns (carousel indices, form inputs)

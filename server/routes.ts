@@ -1,15 +1,193 @@
+// Reference: javascript_object_storage blueprint (public file uploading)
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
+import { z } from "zod";
+import { insertCampaignSchema, insertVoteSchema } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
+  const objectStorageService = new ObjectStorageService();
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+  // Get all campaigns
+  app.get("/api/campaigns", async (req, res) => {
+    try {
+      const campaigns = await storage.getAllCampaigns();
+      res.json(campaigns);
+    } catch (error) {
+      console.error("Error fetching campaigns:", error);
+      res.status(500).json({ error: "Failed to fetch campaigns" });
+    }
+  });
+
+  // Get campaign with options
+  app.get("/api/campaigns/:id", async (req, res) => {
+    try {
+      const campaign = await storage.getCampaignWithOptions(req.params.id);
+      if (!campaign) {
+        return res.status(404).json({ error: "Campaign not found" });
+      }
+      res.json(campaign);
+    } catch (error) {
+      console.error("Error fetching campaign:", error);
+      res.status(500).json({ error: "Failed to fetch campaign" });
+    }
+  });
+
+  // Get campaign results
+  app.get("/api/campaigns/:id/results", async (req, res) => {
+    try {
+      const campaign = await storage.getCampaignWithResults(req.params.id);
+      if (!campaign) {
+        return res.status(404).json({ error: "Campaign not found" });
+      }
+      res.json(campaign);
+    } catch (error) {
+      console.error("Error fetching campaign results:", error);
+      res.status(500).json({ error: "Failed to fetch campaign results" });
+    }
+  });
+
+  // Create campaign
+  app.post("/api/campaigns", async (req, res) => {
+    try {
+      const createCampaignSchema = insertCampaignSchema.extend({
+        options: z.array(
+          z.object({
+            label: z.string(),
+            imagePaths: z.array(z.string()),
+          })
+        ),
+      });
+
+      const validated = createCampaignSchema.parse(req.body);
+      const { options, ...campaignData } = validated;
+
+      const campaign = await storage.createCampaign(campaignData, options);
+      res.status(201).json(campaign);
+    } catch (error) {
+      console.error("Error creating campaign:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors });
+      }
+      res.status(500).json({ error: "Failed to create campaign" });
+    }
+  });
+
+  // Submit vote
+  app.post("/api/campaigns/:campaignId/vote", async (req, res) => {
+    try {
+      const voteSchema = z.object({
+        voterName: z.string().min(1),
+        optionIds: z.array(z.string()).min(1),
+      });
+
+      const validated = voteSchema.parse(req.body);
+      const { voterName, optionIds } = validated;
+      const { campaignId } = req.params;
+
+      // Verify campaign exists and get its options
+      const campaign = await storage.getCampaignWithOptions(campaignId);
+      if (!campaign) {
+        return res.status(404).json({ error: "Campaign not found" });
+      }
+
+      // Validate that all optionIds belong to this campaign
+      const validOptionIds = campaign.options.map(opt => opt.id);
+      const invalidOptions = optionIds.filter(id => !validOptionIds.includes(id));
+      
+      if (invalidOptions.length > 0) {
+        return res.status(400).json({ 
+          error: "Invalid option IDs", 
+          invalidOptions 
+        });
+      }
+
+      // Create votes for each selected option
+      const votes = await Promise.all(
+        optionIds.map((optionId) =>
+          storage.createVote({
+            campaignId,
+            optionId,
+            voterName,
+          })
+        )
+      );
+
+      res.status(201).json({ success: true, votes });
+    } catch (error) {
+      console.error("Error submitting vote:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors });
+      }
+      res.status(500).json({ error: "Failed to submit vote" });
+    }
+  });
+
+  // Object Storage: Get upload URL
+  app.post("/api/objects/upload", async (req, res) => {
+    try {
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      res.json({ uploadURL });
+    } catch (error) {
+      console.error("Error getting upload URL:", error);
+      res.status(500).json({ error: "Failed to get upload URL" });
+    }
+  });
+
+  // Object Storage: Set image ACL policy (public)
+  app.put("/api/campaign-images", async (req, res) => {
+    if (!req.body.imageURL) {
+      return res.status(400).json({ error: "imageURL is required" });
+    }
+
+    try {
+      // Extract object path from the signed URL
+      // The URL format is: https://storage.googleapis.com/bucket/.private/uploads/uuid?signature...
+      // We need to extract the UUID and return /objects/uploads/uuid
+      const url = new URL(req.body.imageURL);
+      const pathname = decodeURIComponent(url.pathname);
+      
+      // Find "uploads/" in the path and extract everything after it
+      const uploadsIndex = pathname.indexOf('/uploads/');
+      if (uploadsIndex === -1) {
+        return res.status(400).json({ error: "Invalid upload URL format" });
+      }
+      
+      // Get the UUID part: everything after "/uploads/"
+      const objectId = pathname.substring(uploadsIndex + '/uploads/'.length);
+      
+      // Remove any query parameters from objectId if present
+      const cleanObjectId = objectId.split('?')[0];
+      
+      // Build the object path that matches what getObjectEntityFile expects
+      const objectPath = `/objects/uploads/${cleanObjectId}`;
+
+      res.status(200).json({
+        objectPath: objectPath,
+      });
+    } catch (error) {
+      console.error("Error setting campaign image:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  // Object Storage: Serve uploaded objects (public access)
+  app.get("/objects/:objectPath(*)", async (req, res) => {
+    try {
+      const objectFile = await objectStorageService.getObjectEntityFile(
+        req.path
+      );
+      objectStorageService.downloadObject(objectFile, res);
+    } catch (error) {
+      console.error("Error checking object access:", error);
+      if (error instanceof ObjectNotFoundError) {
+        return res.sendStatus(404);
+      }
+      return res.sendStatus(500);
+    }
+  });
 
   const httpServer = createServer(app);
-
   return httpServer;
 }

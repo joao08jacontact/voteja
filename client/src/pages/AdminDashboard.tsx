@@ -1,6 +1,6 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useParams, Link, useLocation } from "wouter";
-import { ArrowLeft, Loader2, Users, Calendar, Share2, Copy, Check, Trash2, Lock, LockOpen } from "lucide-react";
+import { ArrowLeft, Loader2, Users, Calendar, Share2, Copy, Check, Trash2, Lock, LockOpen, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { ImageCarousel } from "@/components/ImageCarousel";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { CampaignWithResults } from "@shared/schema";
 import { format } from "date-fns";
@@ -27,8 +28,19 @@ import { useState } from "react";
 export default function AdminDashboard() {
   const { campaignId } = useParams<{ campaignId: string }>();
   const { toast } = useToast();
+  const { logout } = useAuth();
   const [copiedLink, setCopiedLink] = useState(false);
   const [, setLocation] = useLocation();
+
+  const handleLogout = () => {
+    logout();
+    queryClient.clear();
+    toast({
+      title: "Logout realizado",
+      description: "Você saiu do painel administrativo.",
+    });
+    setLocation("/");
+  };
 
   const { data: campaign, isLoading } = useQuery<CampaignWithResults>({
     queryKey: ["/api/campaigns", campaignId, "results"],
@@ -132,12 +144,24 @@ export default function AdminDashboard() {
               <ArrowLeft className="w-5 h-5" />
             </Button>
           </Link>
+          <div className="w-10 h-10 bg-primary rounded-md flex items-center justify-center text-primary-foreground font-bold text-sm">
+            JA
+          </div>
           <div className="flex-1">
             <h1 className="text-2xl font-bold font-[family-name:var(--font-display)]">
               Resultados
             </h1>
           </div>
           <div className="flex items-center gap-2">
+            <Button 
+              variant="ghost" 
+              className="gap-2" 
+              onClick={handleLogout}
+              data-testid="button-logout"
+            >
+              <LogOut className="w-4 h-4" />
+              Sair
+            </Button>
             <Button
               variant={campaign.status === "open" ? "destructive" : "default"}
               className="gap-2"

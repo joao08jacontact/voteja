@@ -1,17 +1,31 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
-import { Plus, Calendar, Share2, BarChart3, Loader2 } from "lucide-react";
+import { Plus, Calendar, Share2, BarChart3, Loader2, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { CampaignWithOptions } from "@shared/schema";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
+import { queryClient } from "@/lib/queryClient";
 
 export default function Home() {
+  const { toast } = useToast();
+  const { isAuthenticated, logout } = useAuth();
   const { data: campaigns, isLoading } = useQuery<CampaignWithOptions[]>({
     queryKey: ["/api/campaigns"],
   });
+
+  const handleLogout = () => {
+    logout();
+    queryClient.clear();
+    toast({
+      title: "Logout realizado",
+      description: "Você saiu do painel administrativo.",
+    });
+  };
 
   if (isLoading) {
     return (
@@ -28,15 +42,33 @@ export default function Home() {
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="container max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
-          <h1 className="text-2xl font-bold font-[family-name:var(--font-display)]" data-testid="text-app-title">
-            Votação de Fantasias
-          </h1>
-          <Link href="/campaigns/new">
-            <Button className="gap-2" data-testid="button-create-campaign">
-              <Plus className="w-4 h-4" />
-              Nova Campanha
-            </Button>
-          </Link>
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-primary rounded-md flex items-center justify-center text-primary-foreground font-bold text-sm">
+              JA
+            </div>
+            <h1 className="text-2xl font-bold font-[family-name:var(--font-display)]" data-testid="text-app-title">
+              Vote JA
+            </h1>
+          </div>
+          <div className="flex items-center gap-2">
+            {isAuthenticated && (
+              <Button 
+                variant="ghost" 
+                className="gap-2" 
+                onClick={handleLogout}
+                data-testid="button-logout"
+              >
+                <LogOut className="w-4 h-4" />
+                Sair
+              </Button>
+            )}
+            <Link href="/campaigns/new">
+              <Button className="gap-2" data-testid="button-create-campaign">
+                <Plus className="w-4 h-4" />
+                Nova Campanha
+              </Button>
+            </Link>
+          </div>
         </div>
       </header>
 

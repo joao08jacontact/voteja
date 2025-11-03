@@ -133,6 +133,15 @@ export default function VotingPage() {
 
   return (
     <div className="min-h-screen bg-background pb-20">
+      <header className="bg-background border-b">
+        <div className="container max-w-4xl mx-auto px-4 h-16 flex items-center gap-3">
+          <div className="w-10 h-10 bg-primary rounded-md flex items-center justify-center text-primary-foreground font-bold text-sm">
+            JA
+          </div>
+          <span className="text-xl font-bold font-[family-name:var(--font-display)]">Vote JA</span>
+        </div>
+      </header>
+      
       <div className="bg-primary text-primary-foreground py-12 mb-8">
         <div className="container max-w-4xl mx-auto px-4 text-center space-y-3">
           <h1 className="text-4xl md:text-5xl font-bold font-[family-name:var(--font-display)]" data-testid="text-campaign-name">

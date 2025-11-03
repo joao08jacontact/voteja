@@ -174,6 +174,9 @@ export default function CreateCampaign() {
           >
             <ArrowLeft className="w-5 h-5" />
           </Button>
+          <div className="w-10 h-10 bg-primary rounded-md flex items-center justify-center text-primary-foreground font-bold text-sm">
+            JA
+          </div>
           <h1 className="text-2xl font-bold font-[family-name:var(--font-display)]">
             Nova Campanha
           </h1>

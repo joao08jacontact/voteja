@@ -76,6 +76,13 @@ export default function CreateCampaign() {
       method: "POST",
       credentials: "include",
     });
+    
+    if (!response.ok) {
+      const text = await response.text();
+      console.error('Upload URL request failed:', response.status, text);
+      throw new Error(`Failed to get upload URL: ${response.status}`);
+    }
+    
     const data = await response.json();
     return {
       method: "PUT" as const,

@@ -4,20 +4,21 @@ import { upload } from '@vercel/blob/client';
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
 
+type UploadMode = 'vercel' | 'replit';
+
 interface ObjectUploaderProps {
   maxNumberOfFiles?: number;
   maxFileSize?: number;
   onGetUploadParameters: () => Promise<{
     method: "PUT";
     url: string;
+    mode?: UploadMode;
   }>;
   onComplete?: (result: { successful: { uploadURL: string }[] }) => void;
   buttonClassName?: string;
   children: ReactNode;
   variant?: "default" | "outline" | "secondary" | "ghost";
 }
-
-type UploadMode = 'vercel' | 'replit';
 
 export function ObjectUploader({
   maxNumberOfFiles = 1,

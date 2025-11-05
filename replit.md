@@ -120,9 +120,19 @@ Preferred communication style: Simple, everyday language.
 
 ### External Dependencies
 
-**File Storage:**
-- Google Cloud Storage via `@google-cloud/storage` SDK
-- External account authentication using Replit sidecar endpoint
+**File Storage (Hybrid System):**
+- **Hybrid Storage Service** (`server/hybridStorage.ts`): Auto-detects deployment environment and uses appropriate storage backend
+  - **Replit Mode**: Uses Replit Object Storage (Google Cloud Storage) when `BLOB_READ_WRITE_TOKEN` is not set
+    - GCS signed URLs via Replit sidecar endpoint for direct client uploads
+    - Single-use URLs: each file requires fresh signed URL
+    - Public object storage via `PUBLIC_OBJECT_SEARCH_PATHS` environment variable
+  - **Vercel Mode**: Uses Vercel Blob Storage when `BLOB_READ_WRITE_TOKEN` is present
+    - `@vercel/blob` SDK for server-side operations
+    - `@vercel/blob/client` for client-side uploads via `upload()` function
+    - Reusable `handleUploadUrl` for multi-file uploads
+    - Public access by default with automatic CDN distribution
+- **Environment Detection**: Checks for `BLOB_READ_WRITE_TOKEN` to determine storage mode
+- **URL Normalization**: HybridStorageService converts storage-specific URLs to app-agnostic paths for database storage
 - Custom object ACL (Access Control List) system for file permissions
 - Public and private file access controls
 - Object metadata for ownership and visibility settings
@@ -220,15 +230,18 @@ The application has been restructured to support both traditional HTTP server de
 **Files:**
 - `vercel.json`: Serverless function configuration with API routes under `/api/*`
 - `api/index.js`: Serverless function wrapper that imports bundled Express app
-- `api/package.json`: Runtime dependencies for serverless functions
+- `api/package.json`: Runtime dependencies for serverless functions (includes `@vercel/blob`)
 - `build.sh`: Production build script (builds server to `dist/app.js`)
 - `VERCEL_SETUP.md`: Detailed setup instructions
+- `server/hybridStorage.ts`: Hybrid storage service that auto-detects Vercel Blob
 
 **Key Features:**
 - Serverless functions with 60s max duration
 - 1024MB memory allocation
 - Single-page app rewrites for client-side routing
 - Environment variables managed through Vercel dashboard
+- Vercel Blob Storage: Requires `BLOB_READ_WRITE_TOKEN` environment variable
+- Client-side uploads via `@vercel/blob/client` with reusable `handleUploadUrl`
 
 ### Firebase Deployment
 

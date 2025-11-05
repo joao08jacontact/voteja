@@ -25,8 +25,12 @@ cp .env.example .env
 Variáveis obrigatórias:
 - `DATABASE_URL` - URL de conexão PostgreSQL
 - `SESSION_SECRET` - Segredo para sessões
-- `DEFAULT_OBJECT_STORAGE_BUCKET_ID` - ID do bucket de armazenamento
+- `BLOB_READ_WRITE_TOKEN` - Token do Vercel Blob Storage (gerado automaticamente ao conectar Blob)
 - Variáveis PostgreSQL individuais (PGHOST, PGPORT, etc.)
+
+**Nota sobre armazenamento de imagens:**
+- Na Vercel, use **Vercel Blob Storage** (conecte na aba Storage do seu projeto)
+- No Replit, use Replit Object Storage (`DEFAULT_OBJECT_STORAGE_BUCKET_ID`, etc.)
 
 ### 2. Build Local (teste)
 
@@ -65,12 +69,22 @@ vercel
    - **Output Directory**: `dist/public`
    - **Install Command**: `npm install`
 
-5. Adicione as variáveis de ambiente:
-   - Vá em **Settings** → **Environment Variables**
-   - Adicione todas as variáveis do `.env`
-   - ⚠️ **Importante**: Variáveis para o frontend devem começar com `VITE_`
+5. **Configure Vercel Blob Storage** (para upload de imagens):
+   - Vá em **Storage** → **Create Database** → **Blob**
+   - Nome: `vote-ja-images` (ou o que preferir)
+   - Clique em **Create**
+   - A variável `BLOB_READ_WRITE_TOKEN` será criada automaticamente
 
-6. Clique em **Deploy**
+6. Adicione as variáveis de ambiente:
+   - Vá em **Settings** → **Environment Variables**
+   - Adicione todas as variáveis do `.env`:
+     - `DATABASE_URL`
+     - `SESSION_SECRET`
+     - `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE`
+   - ⚠️ **Importante**: Variáveis para o frontend devem começar com `VITE_`
+   - **Não precisa** adicionar `BLOB_READ_WRITE_TOKEN` manualmente (já foi criado)
+
+7. Clique em **Deploy**
 
 ### 4. Verificar Deploy
 

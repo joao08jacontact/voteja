@@ -1,5 +1,6 @@
 import { useState, useRef } from "react";
 import type { ReactNode } from "react";
+import { upload } from '@vercel/blob/client';
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
 
@@ -15,6 +16,8 @@ interface ObjectUploaderProps {
   children: ReactNode;
   variant?: "default" | "outline" | "secondary" | "ghost";
 }
+
+type UploadMode = 'vercel' | 'replit';
 
 export function ObjectUploader({
   maxNumberOfFiles = 1,
@@ -48,21 +51,41 @@ export function ObjectUploader({
 
     setIsUploading(true);
     try {
-      const uploadResults = await Promise.all(
-        validFiles.map(async (file) => {
-          const { url } = await onGetUploadParameters();
-          
-          await fetch(url, {
-            method: "PUT",
-            body: file,
-            headers: {
-              "Content-Type": file.type,
-            },
-          });
-
-          return { uploadURL: url };
-        })
-      );
+      // Get first upload parameters to detect mode
+      const firstParams = await onGetUploadParameters();
+      const mode = (firstParams as any).mode as UploadMode || 'replit';
+      
+      let uploadResults;
+      
+      if (mode === 'vercel') {
+        // Use Vercel Blob client-side upload
+        // Vercel Blob can handle multiple files with the same handleUploadUrl
+        uploadResults = await Promise.all(
+          validFiles.map(async (file) => {
+            const blob = await upload(file.name, file, {
+              access: 'public',
+              handleUploadUrl: firstParams.url,
+            });
+            return { uploadURL: blob.url };
+          })
+        );
+      } else {
+        // Use Replit signed URL upload
+        // Each file needs its own signed URL (single-use)
+        uploadResults = await Promise.all(
+          validFiles.map(async (file) => {
+            const params = await onGetUploadParameters();
+            await fetch(params.url, {
+              method: "PUT",
+              body: file,
+              headers: {
+                "Content-Type": file.type,
+              },
+            });
+            return { uploadURL: params.url };
+          })
+        );
+      }
 
       onComplete?.({ successful: uploadResults });
       

@@ -80,6 +80,7 @@ export default function CreateCampaign() {
     return {
       method: "PUT" as const,
       url: data.uploadURL,
+      mode: data.mode,
     };
   };
 

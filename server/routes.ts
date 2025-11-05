@@ -2,11 +2,14 @@
 import type { Express } from "express";
 import { storage } from "./storage";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
+import { HybridStorageService } from "./hybridStorage";
+import { handleUpload, type HandleUploadBody } from '@vercel/blob/client';
 import { z } from "zod";
 import { insertCampaignSchema, insertVoteSchema } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<void> {
-  const objectStorageService = new ObjectStorageService();
+  const hybridStorage = new HybridStorageService();
+  const objectStorageService = hybridStorage.getReplitStorage();
 
   // Get all campaigns
   app.get("/api/campaigns", async (req, res) => {
@@ -196,60 +199,75 @@ export async function registerRoutes(app: Express): Promise<void> {
     }
   });
 
-  // Object Storage: Get upload URL
+  // Object Storage: Get upload URL (works on both Replit and Vercel)
   app.post("/api/objects/upload", async (req, res) => {
     try {
-      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
-      res.json({ uploadURL });
+      const result = await hybridStorage.getUploadURL();
+      res.json(result);
     } catch (error) {
       console.error("Error getting upload URL:", error);
       res.status(500).json({ error: "Failed to get upload URL" });
     }
   });
 
-  // Object Storage: Set image ACL policy (public)
+  // Vercel Blob: Handle client upload (only used on Vercel)
+  app.post("/api/objects/vercel-upload", async (req, res) => {
+    try {
+      const body = req.body as HandleUploadBody;
+      
+      const jsonResponse = await handleUpload({
+        body,
+        request: req,
+        onBeforeGenerateToken: async (pathname) => {
+          // Validate and set upload constraints
+          return {
+            allowedContentTypes: ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'],
+            maximumSizeInBytes: 10 * 1024 * 1024, // 10MB
+            addRandomSuffix: true,
+          };
+        },
+        onUploadCompleted: async ({ blob }) => {
+          console.log('Vercel Blob upload completed:', blob.url);
+        },
+      });
+
+      // handleUpload returns either a token or upload confirmation
+      return res.status(200).json(jsonResponse);
+    } catch (error) {
+      console.error('Error handling Vercel upload:', error);
+      return res.status(400).json({ error: 'Upload failed' });
+    }
+  });
+
+  // Object Storage: Normalize image URL (works on both Replit and Vercel)
   app.put("/api/campaign-images", async (req, res) => {
     if (!req.body.imageURL) {
       return res.status(400).json({ error: "imageURL is required" });
     }
 
     try {
-      // Extract object path from the signed URL
-      // The URL format is: https://storage.googleapis.com/bucket/.private/uploads/uuid?signature...
-      // We need to extract the UUID and return /objects/uploads/uuid
-      const url = new URL(req.body.imageURL);
-      const pathname = decodeURIComponent(url.pathname);
-      
-      // Find "uploads/" in the path and extract everything after it
-      const uploadsIndex = pathname.indexOf('/uploads/');
-      if (uploadsIndex === -1) {
-        return res.status(400).json({ error: "Invalid upload URL format" });
-      }
-      
-      // Get the UUID part: everything after "/uploads/"
-      const objectId = pathname.substring(uploadsIndex + '/uploads/'.length);
-      
-      // Remove any query parameters from objectId if present
-      const cleanObjectId = objectId.split('?')[0];
-      
-      // Build the object path that matches what getObjectEntityFile expects
-      const objectPath = `/objects/uploads/${cleanObjectId}`;
-
-      res.status(200).json({
-        objectPath: objectPath,
-      });
+      const objectPath = await hybridStorage.normalizeImageURL(req.body.imageURL);
+      res.status(200).json({ objectPath });
     } catch (error) {
-      console.error("Error setting campaign image:", error);
+      console.error("Error normalizing image URL:", error);
       res.status(500).json({ error: "Internal server error" });
     }
   });
 
-  // Object Storage: Serve uploaded objects (public access)
+  // Object Storage: Serve uploaded objects (only needed for Replit)
+  // On Vercel, Blob URLs are already public and served by Vercel
   app.get("/objects/:objectPath(*)", async (req, res) => {
+    // Skip this route on Vercel - images are served directly from Blob storage
+    if (hybridStorage.isVercelEnvironment()) {
+      return res.status(404).json({ error: "Not found" });
+    }
+
     try {
-      const objectFile = await objectStorageService.getObjectEntityFile(
-        req.path
-      );
+      if (!objectStorageService) {
+        return res.status(500).json({ error: "Storage not available" });
+      }
+      
+      const objectFile = await objectStorageService.getObjectEntityFile(req.path);
       objectStorageService.downloadObject(objectFile, res);
     } catch (error) {
       console.error("Error checking object access:", error);

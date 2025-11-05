@@ -22,7 +22,8 @@ This is a web-based costume voting application ("Vote JA") that enables users to
 
 ## User Preferences
 
-Preferred communication style: Simple, everyday language.
+- **Language**: Always communicate in Brazilian Portuguese (Português do Brasil)
+- **Communication Style**: Simple, everyday language
 
 ## System Architecture
 

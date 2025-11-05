@@ -1,12 +1,11 @@
 // Reference: javascript_object_storage blueprint (public file uploading)
 import type { Express } from "express";
-import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 import { z } from "zod";
 import { insertCampaignSchema, insertVoteSchema } from "@shared/schema";
 
-export async function registerRoutes(app: Express): Promise<Server> {
+export async function registerRoutes(app: Express): Promise<void> {
   const objectStorageService = new ObjectStorageService();
 
   // Get all campaigns
@@ -260,7 +259,4 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.sendStatus(500);
     }
   });
-
-  const httpServer = createServer(app);
-  return httpServer;
 }

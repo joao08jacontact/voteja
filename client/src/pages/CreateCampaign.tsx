@@ -146,16 +146,6 @@ export default function CreateCampaign() {
   };
 
   const onSubmit = (data: CampaignFormData) => {
-    const invalidOptions = options.filter((opt) => opt.imagePaths.length === 0);
-    if (invalidOptions.length > 0) {
-      toast({
-        title: "Imagens obrigatórias",
-        description: "Todas as opções devem ter pelo menos uma imagem.",
-        variant: "destructive",
-      });
-      return;
-    }
-
     createCampaignMutation.mutate({
       ...data,
       options,

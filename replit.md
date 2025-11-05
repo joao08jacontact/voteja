@@ -4,6 +4,8 @@
 
 This is a web-based costume voting application ("Vote JA") that enables users to create voting campaigns, share them via links, and collect votes with real-time results visualization. The application features photo-centric voting experiences where each campaign option can have multiple images displayed in a carousel format.
 
+**Deployment Ready:** The application is configured for deployment on both Vercel and Firebase platforms with comprehensive documentation.
+
 **Core Features:**
 - Create voting campaigns with customizable options (labeled A, B, C, etc.)
 - Upload and display multiple costume photos per option using image carousels
@@ -190,3 +192,81 @@ Preferred communication style: Simple, everyday language.
 - Currently a placeholder that can be replaced with an actual PNG logo file
 
 **Page Title:** "Vote JA" set in browser tab (client/index.html)
+
+## Deployment Configuration
+
+**Updated:** November 5, 2025
+
+### Architecture Refactoring for Serverless Deployment
+
+The application has been restructured to support both traditional HTTP server deployment (Replit) and serverless platforms (Vercel, Firebase):
+
+1. **server/app.ts**: Exports `createApp()` function that returns a configured Express application instance
+   - Centralizes middleware setup, route registration, and error handling
+   - Returns only the Express app (no HTTP server creation)
+   - Suitable for serverless function handlers
+
+2. **server/index.ts**: Development/production HTTP server bootstrap
+   - Imports `createApp()` and creates HTTP server with `createServer()`
+   - Handles Vite dev server setup and static file serving
+   - Used for local development and Replit deployment
+
+3. **server/routes.ts**: Route registration
+   - `registerRoutes(app)` now returns `Promise<void>` instead of creating a server
+   - No longer creates HTTP server (responsibility moved to index.ts)
+
+### Vercel Deployment
+
+**Files:**
+- `vercel.json`: Serverless function configuration with API routes under `/api/*`
+- `api/index.js`: Serverless function wrapper that imports bundled Express app
+- `api/package.json`: Runtime dependencies for serverless functions
+- `build.sh`: Production build script (builds server to `dist/app.js`)
+- `VERCEL_SETUP.md`: Detailed setup instructions
+
+**Key Features:**
+- Serverless functions with 60s max duration
+- 1024MB memory allocation
+- Single-page app rewrites for client-side routing
+- Environment variables managed through Vercel dashboard
+
+### Firebase Deployment
+
+**Files:**
+- `firebase.json`: Hosting configuration with SPA rewrites
+- `.firebaserc`: Firebase project configuration
+- `client/src/lib/firebase.ts`: Firebase SDK initialization
+
+**Key Features:**
+- Static hosting for client build
+- Client-side routing support
+- Firebase config via environment variables (prefixed with `VITE_`)
+
+### Build Process
+
+1. **Development**: `npm run dev` (runs server/index.ts with tsx)
+2. **Production Build**: `./build.sh`
+   - Builds client with Vite
+   - Bundles server with esbuild → `dist/app.js`
+   - Installs api/ dependencies for Vercel
+
+### Environment Variables
+
+See `.env.example` for complete list. Key variables:
+- Database: `DATABASE_URL`, `PGHOST`, `PGPORT`, etc.
+- Object Storage: `DEFAULT_OBJECT_STORAGE_BUCKET_ID`, `PUBLIC_OBJECT_SEARCH_PATHS`
+- Session: `SESSION_SECRET`
+- Firebase (client): `VITE_FIREBASE_*` (for client-side Firebase SDK)
+
+### Documentation
+
+- `DEPLOY.md`: Comprehensive deployment guide for both platforms
+- `VERCEL_SETUP.md`: Vercel-specific setup instructions
+- `README.md`: Updated with deployment information
+
+### Form Validation Changes
+
+**Updated:** November 5, 2025
+- Removed mandatory image requirement from campaign creation
+- Campaigns can now be created without uploading images
+- Images remain optional for all campaign options
